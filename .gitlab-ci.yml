@@ -1,0 +1,32 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# GitLab CI - IaC Lint & Security Pipeline
+#
+# Tools:
+#   • terraform fmt / validate  – formatting & config validation
+#   • ansible-lint              – Ansible playbook linter
+#   • checkov                   – IaC security scanner
+#
+# Pipeline only fires on tags (official measurement points).
+# Usage:
+#   git tag phase1-final && git push origin phase1-final
+#   git tag phase2-final && git push origin phase2-final
+#
+# ─────────────────────────────────────────────────────────────────────────────
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_TAG   # fire on any tag (e.g. phase1-final, phase2-final)
+
+variables:
+  TERRAFORM_DIR: terraform
+  ANSIBLE_DIR: ansible
+
+stages:
+  - lint
+  - security
+
+# default:
+  # image: TODO: add custom Docker image here later (with terraform, ansible, ansible-lint and checkov pre-installed) 
+
+# TODO: add terraform fmt and validate jobs
+# TODO: add checkov job that scans both terraform and ansible directories
