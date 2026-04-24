@@ -25,6 +25,9 @@ stages:
   - lint
   - security
 
+default:
+  image: gitlab.lnu.se:5050/sp223kz/thesis-project-dsrm-evaluation/iac-ci:1.0
+  
 # default:
   # image: TODO: add custom Docker image here later (with terraform, ansible, ansible-lint and checkov pre-installed) 
 
@@ -36,9 +39,6 @@ stages:
 
 terraform_fmt:
   stage: lint
-  image:
-    name: hashicorp/terraform:1.9
-    entrypoint: [""]
   script:
     - cd "$TERRAFORM_DIR"
     - terraform fmt -check -recursive
@@ -51,9 +51,6 @@ terraform_fmt:
 
 terraform_validate:
   stage: lint
-  image:
-    name: hashicorp/terraform:1.9
-    entrypoint: [""]
   script:
     - cd "$TERRAFORM_DIR"
     - terraform init -backend=false
@@ -67,9 +64,6 @@ terraform_validate:
 
 ansible_lint:
   stage: lint
-  image: python:3.12-slim
-  before_script:
-    - pip install --no-cache-dir ansible ansible-lint
   script:
     - cd "$ANSIBLE_DIR"
     - ansible-lint .
@@ -86,9 +80,6 @@ ansible_lint:
 
 checkov_security_scan:
   stage: security
-  image: python:3.12-slim
-  before_script:
-    - pip install --no-cache-dir checkov
   script:
     - checkov -d "$TERRAFORM_DIR" -d "$ANSIBLE_DIR" --soft-fail
   rules:
