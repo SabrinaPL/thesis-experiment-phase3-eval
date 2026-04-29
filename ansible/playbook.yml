@@ -1,0 +1,9 @@
+---
+- name: Test Ansible lint configuration
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Verify that Ansible can run a simple command
+      ansible.builtin.command:
+        cmd: echo "IaC pipeline test"
+      changed_when: false
