@@ -27,7 +27,7 @@ stages:
   - report
 
 default:
-  image: gitlab.lnu.se:5050/sp223kz/thesis-project-dsrm-evaluation/iac-ci:1.2
+  image: gitlab.lnu.se:5050/sp223kz/thesis-project-dsrm-evaluation/iac-ci:1.3
   
 # ─────────────────────────────────────────────────────────────────────────────
 # Terraform formatting check
