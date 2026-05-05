@@ -43,13 +43,13 @@ terraform_fmt:
     - echo "Lines that would be added in a reformat: $addedlines"
     #Count total nonempty lines in tf files
     - |
-      totallines=$(find . \( -type d \( -name ".terraform" -o -name ".git" -o -name "vendor" \) -prune \) \ 
-        -o \( -type f -name "*.tf" -exec cat {} + \) \ 
-        | grep -v '^[[:space:]]*$' \ 
-        | wc -l)
+      totallines=$(find . \( -type d \( -name ".terraform" -o -name ".git" -o -name "vendor" \) -prune \) \
+        -o \( -type f -name "*.tf" -exec cat {} + \) |
+        grep -v '^[[:space:]]*$' |
+        wc -l)
     - echo "Total nonempty lines in tf files: $totallines"
     #Calculate ratio of lines to change w.r.t. the total nonempty lines
-    - ratio=$(awk "BEGIN { if ($totallines == 0) print 0; else print $addedlines / $totallines }")
+    - ratio=$(awk -v a="$addedlines" -v t="$totallines" 'BEGIN { if (t == 0) print 0; else print a / t }')
     - echo "Ratio of lines to change is: $ratio"
     #Write results on a file to export as an artifact
     - format_output_file=format_output
