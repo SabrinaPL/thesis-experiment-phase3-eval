@@ -58,9 +58,9 @@ terraform_fmt:
     - echo "Ratio of lines to change is: $ratio" >> $format_output_file
    
   artifacts:
-  paths:
-     #TODO: improve the hardcoded name using variables
-    - terraform/format_ouput
+    paths:
+       #TODO: improve the hardcoded name using variables
+      - terraform/format_ouput
   rules:
     - if: $CI_COMMIT_TAG
 
