@@ -37,9 +37,14 @@ terraform_fmt:
   stage: lint
   script:
     - cd "$TERRAFORM_DIR"
-    - terraform fmt -check -recursive
     #Count lines that would be added
-    - addedlines=$(terraform fmt -check -recursive -diff | grep -E '^[+]' | grep -vE '^\+\+\+|^---' | wc -l)
+    - |
+      diff=$(terraform fmt -check -recursive -diff || true)
+
+      addedlines=$(printf "%s\n" "$diff" \
+        | grep -E '^\+' \
+        | grep -vE '^\+\+\+|^---' \
+        | wc -l)
     - echo "Lines that would be added in a reformat --- $addedlines"
     #Count total nonempty lines in tf files
     - totallines=$(find . \( -type d \( -name ".terraform" -o -name ".git" \) -prune \) -o \( -type f -name "*.tf" -exec cat {} + \) | grep -v '^[[:space:]]*$' | wc -l)
