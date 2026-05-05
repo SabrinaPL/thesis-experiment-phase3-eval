@@ -38,6 +38,29 @@ terraform_fmt:
   script:
     - cd "$TERRAFORM_DIR"
     - terraform fmt -check -recursive
+    #Count lines that would be added
+    - addedlines=$(terraform fmt -check -recursive -diff | grep -E '^[+]' | grep -vE '^\+\+\+|^---' | wc -l)
+    - echo "Lines that would be added in a reformat: $addedlines"
+    #Count total nonempty lines in tf files
+    - totallines=$(find . \( -type d \( -name ".terraform" -o -name ".git" -o -name "vendor" \) -prune \) \ 
+      -o \( -type f -name "*.tf" -exec cat {} + \) \ 
+      | grep -v '^[[:space:]]*$' \ 
+      | wc -l)
+    - echo "Total nonempty lines in tf files: $totallines"
+    #Calculate ratio of lines to change w.r.t. the total nonempty lines
+    - ratio=$(awk "BEGIN { if ($total == 0) print 0; else print $addedlines / $totallines }")
+    - echo "Ratio of lines to change is: $ratio"
+    #Write results on a file to export as an artifact
+    - format_output_file=format_output
+    - touch $format_output_file
+    - echo "Lines that would be added in a reformat: $addedlines" >> $format_output_file
+    - echo "Total nonempty lines in tf files: $totallines" >> $format_output_file
+    - echo "Ratio of lines to change is: $ratio" >> $format_output_file
+   
+  artifacts:
+  paths:
+     #TODO: improve the hardcoded name using variables
+    - terraform/format_ouput
   rules:
     - if: $CI_COMMIT_TAG
 
