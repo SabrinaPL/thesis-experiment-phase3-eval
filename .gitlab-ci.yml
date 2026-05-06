@@ -181,7 +181,7 @@ publish_report:
     - git config user.name "GitLab CI"
     # Set up SSH deploy key (CI_SSH_PRIVATE_KEY is a File-type variable)
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - cp "$CI_SSH_PRIVATE_KEY" ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+    - tr -d '\r' < "$CI_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
     - ssh-keyscan gitlab.lnu.se >> ~/.ssh/known_hosts 2>/dev/null
     - git remote set-url origin "git@gitlab.lnu.se:sp223kz/thesis-project-dsrm-evaluation.git"
     - git fetch origin
