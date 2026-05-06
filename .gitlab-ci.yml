@@ -166,8 +166,8 @@ generate_pipeline_report:
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Publish pipeline report to ci-reports branch
-# Requires: CI_COMMIT_TOKEN variable (Project/Personal Access Token with
-#           write_repository scope)
+# Requires: CI_SSH_PRIVATE_KEY variable (ed25519 deploy key with write access)
+#           set in Settings → CI/CD → Variables
 # ─────────────────────────────────────────────────────────────────────────────
 publish_report:
   stage: report
@@ -179,7 +179,11 @@ publish_report:
     - cp reports/pipeline-summary.md /tmp/pipeline-summary-${CI_COMMIT_TAG}.md
     - git config user.email "ci@gitlab.lnu.se"
     - git config user.name "GitLab CI"
-    - git remote set-url origin "https://gitlab-ci-token:${CI_COMMIT_TOKEN}@gitlab.lnu.se/sp223kz/thesis-project-dsrm-evaluation.git"
+    # Set up SSH deploy key (CI_SSH_PRIVATE_KEY is base64-encoded)
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - echo "${CI_SSH_PRIVATE_KEY}" | base64 -d > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan gitlab.lnu.se >> ~/.ssh/known_hosts 2>/dev/null
+    - git remote set-url origin "git@gitlab.lnu.se:sp223kz/thesis-project-dsrm-evaluation.git"
     - git fetch origin
     - |
       if git ls-remote --exit-code --heads origin ci-reports; then
