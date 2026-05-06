@@ -216,7 +216,7 @@ publish_report:
     # Set up SSH deploy key (CI_SSH_PRIVATE_KEY is base64-encoded)
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     # - echo "${CI_SSH_PRIVATE_KEY}" | base64 -d > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
-    - printf "%s" "${CI_SSH_PRIVATE_KEY}" > ~/.ssh/id_ed25519
+    - printf "%s" "${CI_SSH_PRIVATE_KEY_2}" > ~/.ssh/id_ed25519
     - chmod 600 ~/.ssh/id_ed25519
     - ssh-keyscan gitlab.lnu.se >> ~/.ssh/known_hosts 2>/dev/null
     - git remote set-url origin "git@gitlab.lnu.se:sp223kz/thesis-project-dsrm-evaluation.git"
