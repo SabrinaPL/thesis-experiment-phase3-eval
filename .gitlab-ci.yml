@@ -44,7 +44,7 @@ terraform_fmt:
       addedlines=$(printf "%s\n" "$diff" \
         | grep -E '^\+' \
         | grep -vE '^\+\+\+|^---' \
-        | wc -l)
+        | wc -l || echo 0)
 
       totallines=$(find . \( -type d \( -name ".terraform" -o -name ".git" \) -prune \) -o \( -type f -name "*.tf" -exec cat {} + \) | grep -v '^[[:space:]]*$' | wc -l)
 
