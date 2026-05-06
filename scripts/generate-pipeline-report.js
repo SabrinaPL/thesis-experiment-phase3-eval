@@ -31,8 +31,13 @@ function countTerraformFmtIssues(content) {
     return 0
   }
 
-  const match = content.match(/Lines that would be added in a reformat --- (\d+)/)
-  return match ? parseInt(match[1], 10) : 0
+  const match = content.match(/Lines that would be added in a reformat ---\s*(\d+)/)
+
+  if (!match) {
+    return 0
+  }
+
+  return Number(match[1])
 }
 
 function countAnsibleLintIssues(content) {
@@ -44,7 +49,7 @@ function countAnsibleLintIssues(content) {
     .split("\n")
     .filter((line) => /^\S+:\d+/.test(line.trim()))
   
-    return issueLines.length
+  return issueLines.length
 }
 
 function parseCheckovResults(filePath) {
@@ -56,6 +61,8 @@ function parseCheckovResults(filePath) {
       total: 0,
       passRate: "0.00",
       resources: 0,
+      files: [],
+      checkTypes: [],
     }
   }
 
@@ -65,9 +72,16 @@ function parseCheckovResults(filePath) {
   let passed = 0
   let failed = 0
   let skipped = 0
+
   const resources = new Set()
+  const files = new Set()
+  const checkTypes = new Set()
 
   for (const result of results) {
+    if (result.check_type) {
+      checkTypes.add(result.check_type)
+    }
+
     const resultData = result.results || {}
     const passedChecks = resultData.passed_checks || []
     const failedChecks = resultData.failed_checks || []
@@ -80,6 +94,10 @@ function parseCheckovResults(filePath) {
     ;[...passedChecks, ...failedChecks, ...skippedChecks].forEach((check) => {
       if (check.resource) {
         resources.add(check.resource)
+      }
+
+      if (check.file_path) {
+        files.add(check.file_path)
       }
     })
   }
@@ -94,6 +112,8 @@ function parseCheckovResults(filePath) {
     total,
     passRate,
     resources: resources.size,
+    files: [...files],
+    checkTypes: [...checkTypes],
   }
 }
 
@@ -151,6 +171,19 @@ This report summarizes the result of the IaC lint and security pipeline.
 | Skipped checks | ${checkov.skipped} |
 | Total checks | ${checkov.total} |
 | Checkov pass rate | ${checkov.passRate}% |
+
+## Checkov Scan Scope
+
+| Metric | Value |
+|---|---|
+| Check types | ${checkov.checkTypes.join(", ") || "not available"} |
+| Files with findings | ${checkov.files.length} |
+
+### Checkov Files
+
+\`\`\`text
+${checkov.files.join("\n") || "No file paths found in Checkov JSON."}
+\`\`\`
 
 ## Detailed Outputs
 

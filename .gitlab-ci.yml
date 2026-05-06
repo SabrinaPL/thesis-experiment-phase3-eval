@@ -36,6 +36,7 @@ default:
 terraform_fmt:
   stage: lint
   script:
+    #Count lines that would be added
     - |
       cd "$TERRAFORM_DIR"
 
@@ -64,6 +65,7 @@ terraform_fmt:
   artifacts:
     when: always
     paths:
+       #TODO: improve the hardcoded name using variables
       - reports/terraform-fmt.txt
       - reports/terraform-fmt-status.env
   rules:
@@ -78,9 +80,9 @@ terraform_validate:
   script:
     - mkdir -p reports
     - cd "$TERRAFORM_DIR"
-    - terraform init -backend=false
+    - terraform init -backend=false > ../reports/terraform-validate.txt 2>&1
     - |
-      if terraform validate > ../reports/terraform-validate.txt 2>&1; then
+      if terraform validate >> ../reports/terraform-validate.txt 2>&1; then
         echo "STATUS=passed" > ../reports/terraform-validate-status.env
       else
         echo "STATUS=failed" > ../reports/terraform-validate-status.env
@@ -137,7 +139,23 @@ checkov_security_scan:
       optional: true
   script:
     - mkdir -p reports
-    - checkov -d "$TERRAFORM_DIR" -d "$ANSIBLE_DIR" -o cli -o json --output-file-path console,reports/checkov-results.json --soft-fail > reports/checkov-cli.txt 2>&1
+    - echo "Terraform files:"
+    - find "$TERRAFORM_DIR" -type f | sort
+    - echo "Ansible files:"
+    - find "$ANSIBLE_DIR" -type f | sort
+    # - checkov -d "$TERRAFORM_DIR" -d "$ANSIBLE_DIR" -o cli -o json --output-file-path console,reports/checkov-results.json --soft-fail > reports/checkov-cli.txt 2>&1
+    # - echo "STATUS=completed" > reports/checkov-status.env
+    - |
+      checkov \
+        --directory "$TERRAFORM_DIR" \
+        --directory "$ANSIBLE_DIR" \
+        --framework terraform \
+        --framework ansible \
+        --output cli \
+        --output json \
+        --output-file-path console,reports/checkov-results.json \
+        --soft-fail \
+        > reports/checkov-cli.txt 2>&1
     - echo "STATUS=completed" > reports/checkov-status.env
   artifacts:
     when: always
