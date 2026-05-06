@@ -36,29 +36,30 @@ default:
 terraform_fmt:
   stage: lint
   script:
-    - cd "$TERRAFORM_DIR"
-    #Count lines that would be added
     - |
+      cd "$TERRAFORM_DIR"
+
       diff=$(terraform fmt -check -recursive -diff || true)
 
       addedlines=$(printf "%s\n" "$diff" \
         | grep -E '^\+' \
         | grep -vE '^\+\+\+|^---' \
         | wc -l)
-    - echo "Lines that would be added in a reformat --- $addedlines"
-    #Count total nonempty lines in tf files
-    - totallines=$(find . \( -type d \( -name ".terraform" -o -name ".git" \) -prune \) -o \( -type f -name "*.tf" -exec cat {} + \) | grep -v '^[[:space:]]*$' | wc -l)
-    - echo "Total nonempty lines in tf files --- $totallines"
-    #Calculate ratio of lines to change w.r.t. the total nonempty lines
-    - ratio=$(awk -v a="$addedlines" -v t="$totallines" 'BEGIN { if (t == 0) print 0; else print a / t }')
-    - echo "Ratio of lines to change is --- $ratio"
-    #Write results to reports/ for the pipeline report
-    - cd ..
-    - mkdir -p reports
-    - echo "Lines that would be added in a reformat --- $addedlines" >> reports/terraform-fmt.txt
-    - echo "Total nonempty lines in tf files --- $totallines" >> reports/terraform-fmt.txt
-    - echo "Ratio of lines to change is --- $ratio" >> reports/terraform-fmt.txt
-    - echo "STATUS=passed" > reports/terraform-fmt-status.env
+
+      totallines=$(find . \( -type d \( -name ".terraform" -o -name ".git" \) -prune \) -o \( -type f -name "*.tf" -exec cat {} + \) | grep -v '^[[:space:]]*$' | wc -l)
+
+      ratio=$(awk -v a="$addedlines" -v t="$totallines" 'BEGIN { if (t == 0) print 0; else print a / t }')
+
+      cd ..
+      mkdir -p reports
+      echo "Lines that would be added in a reformat --- $addedlines" > reports/terraform-fmt.txt
+      echo "Total nonempty lines in tf files --- $totallines" >> reports/terraform-fmt.txt
+      echo "Ratio of lines to change is --- $ratio" >> reports/terraform-fmt.txt
+      echo "STATUS=passed" > reports/terraform-fmt-status.env
+
+      echo "Lines that would be added in a reformat --- $addedlines"
+      echo "Total nonempty lines in tf files --- $totallines"
+      echo "Ratio of lines to change is --- $ratio"
 
   artifacts:
     when: always
