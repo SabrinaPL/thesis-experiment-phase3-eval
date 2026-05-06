@@ -32,16 +32,12 @@ function countTerraformFmtIssues(content) {
   }
 
   const match = content.match(/Lines that would be added in a reformat ---\s*(\d+)/)
-  
+
   if (!match) {
     return 0
   }
 
   return Number(match[1])
-  // return content
-  //   .split("\n")
-  //   .map((line) => line.trim())
-  //   .filter(Boolean).length
 }
 
 function countAnsibleLintIssues(content) {
