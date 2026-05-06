@@ -139,16 +139,11 @@ checkov_security_scan:
       optional: true
   script:
     - mkdir -p reports
-    - echo "Terraform files:"
-    - find "$TERRAFORM_DIR" -type f | sort
-    - echo "Ansible files:"
-    - find "$ANSIBLE_DIR" -type f | sort
     # - checkov -d "$TERRAFORM_DIR" -d "$ANSIBLE_DIR" -o cli -o json --output-file-path console,reports/checkov-results.json --soft-fail > reports/checkov-cli.txt 2>&1
     # - echo "STATUS=completed" > reports/checkov-status.env
     - |
       checkov \
-        --directory "$TERRAFORM_DIR" \
-        --directory "$ANSIBLE_DIR" \
+        --directory . \
         --framework terraform \
         --framework ansible \
         --output cli \
