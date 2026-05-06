@@ -1,8 +1,9 @@
 ---
-- name: Hello playbook
+- name: Stub playbook for pipeline testing
   hosts: localhost
   gather_facts: false
+
   tasks:
-    - name: Print hello message
+    - name: Print hello
       ansible.builtin.debug:
         msg: "Hello from Ansible"
