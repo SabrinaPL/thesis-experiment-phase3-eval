@@ -182,6 +182,12 @@ publish_report:
     # Set up SSH deploy key (CI_SSH_PRIVATE_KEY is a File-type variable)
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - tr -d '\r' < "$CI_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+    # Diagnostics - validate key structure (safe, no secret content exposed)
+    - echo "Key file size:" && wc -c ~/.ssh/id_ed25519
+    - echo "First line:" && head -1 ~/.ssh/id_ed25519
+    - echo "Last line:" && tail -1 ~/.ssh/id_ed25519
+    - echo "Line count:" && wc -l ~/.ssh/id_ed25519
+    - ssh-keygen -y -f ~/.ssh/id_ed25519 > /dev/null && echo "KEY IS VALID" || echo "KEY IS INVALID"
     - ssh-keyscan gitlab.lnu.se >> ~/.ssh/known_hosts 2>/dev/null
     - git remote set-url origin "git@gitlab.lnu.se:sp223kz/thesis-project-dsrm-evaluation.git"
     - git fetch origin
