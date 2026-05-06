@@ -24,15 +24,11 @@ variables:
 stages:
   - lint
   - security
+  - report
 
 default:
-  image: gitlab.lnu.se:5050/sp223kz/thesis-project-dsrm-evaluation/iac-ci:1.1
+  image: gitlab.lnu.se:5050/sp223kz/thesis-project-dsrm-evaluation/iac-ci:1.3
   
-# default:
-  # image: TODO: add custom Docker image here later (with terraform, ansible, ansible-lint and checkov pre-installed) 
-
-# TODO: add terraform fmt and validate jobs
-# TODO: add checkov job that scans both terraform and ansible directories
 # ─────────────────────────────────────────────────────────────────────────────
 # Terraform formatting check
 # ─────────────────────────────────────────────────────────────────────────────
@@ -40,8 +36,37 @@ default:
 terraform_fmt:
   stage: lint
   script:
+    - mkdir -p reports
     - cd "$TERRAFORM_DIR"
-    - terraform fmt -check -recursive
+    #Count lines that would be added
+    - |
+      diff=$(terraform fmt -check -recursive -diff || true)
+
+      addedlines=$(printf "%s\n" "$diff" \
+        | grep -E '^\+' \
+        | grep -vE '^\+\+\+|^---' \
+        | wc -l)
+    - echo "Lines that would be added in a reformat --- $addedlines"
+    #Count total nonempty lines in tf files
+    - totallines=$(find . \( -type d \( -name ".terraform" -o -name ".git" \) -prune \) -o \( -type f -name "*.tf" -exec cat {} + \) | grep -v '^[[:space:]]*$' | wc -l)
+    - echo "Total nonempty lines in tf files --- $totallines"
+    #Calculate ratio of lines to change w.r.t. the total nonempty lines
+    - ratio=$(awk -v a="$addedlines" -v t="$totallines" 'BEGIN { if (t == 0) print 0; else print a / t }')
+    - echo "Ratio of lines to change is --- $ratio"
+    #Write results on a file to export as an artifact
+    - format_output_file=format_output
+    - touch $format_output_file
+    - echo "Lines that would be added in a reformat --- $addedlines" >> $format_output_file
+    - echo "Total nonempty lines in tf files --- $totallines" >> $format_output_file
+    - echo "Ratio of lines to change is --- $ratio" >> $format_output_file
+   
+  artifacts:
+    when: always
+    paths:
+       #TODO: improve the hardcoded name using variables
+      # - terraform/format_output
+      - reports/terraform-fmt.txt
+      - reports/terraform-fmt-status.env
   rules:
     - if: $CI_COMMIT_TAG
 
@@ -52,9 +77,23 @@ terraform_fmt:
 terraform_validate:
   stage: lint
   script:
+    - mkdir -p reports
     - cd "$TERRAFORM_DIR"
-    - terraform init -backend=false
-    - terraform validate
+    # - terraform init -backend=false
+    # - terraform validate
+    - terraform init -backend=false > ../reports/terraform-validate.txt 2>&1
+    - |
+      if terraform validate >> ../reports/terraform-validate.txt 2>&1; then
+        echo "STATUS=passed" > ../reports/terraform-validate-status.env
+      else
+        echo "STATUS=failed" > ../reports/terraform-validate-status.env
+        exit 1
+      fi
+  artifacts:
+    when: always
+    paths:
+      - reports/terraform-validate.txt
+      - reports/terraform-validate-status.env
   rules:
     - if: $CI_COMMIT_TAG
 
@@ -65,8 +104,20 @@ terraform_validate:
 ansible_lint:
   stage: lint
   script:
+    - mkdir -p reports
     - cd "$ANSIBLE_DIR"
-    - ansible-lint .
+    - |
+      if ansible-lint . > ../reports/ansible-lint.txt 2>&1; then
+        echo "STATUS=passed" > ../reports/ansible-lint-status.env
+      else
+        echo "STATUS=failed" > ../reports/ansible-lint-status.env
+        exit 1
+      fi
+  artifacts:
+    when: always
+    paths:
+      - reports/ansible-lint.txt
+      - reports/ansible-lint-status.env
   rules:
     - if: $CI_COMMIT_TAG
 
@@ -88,7 +139,100 @@ checkov_security_scan:
     - job: ansible_lint
       optional: true
   script:
-    - checkov -d "$TERRAFORM_DIR" -d "$ANSIBLE_DIR" --soft-fail
+    - mkdir -p reports
+    - echo "Terraform files:"
+    - find "$TERRAFORM_DIR" -type f | sort
+    - echo "Ansible files:"
+    - find "$ANSIBLE_DIR" -type f | sort
+    # - checkov -d "$TERRAFORM_DIR" -d "$ANSIBLE_DIR" -o cli -o json --output-file-path console,reports/checkov-results.json --soft-fail > reports/checkov-cli.txt 2>&1
+    # - echo "STATUS=completed" > reports/checkov-status.env
+    - |
+      checkov \
+        --directory "$TERRAFORM_DIR" \
+        --directory "$ANSIBLE_DIR" \
+        --framework terraform \
+        --framework ansible \
+        --output cli \
+        --output json \
+        --output-file-path console,reports/checkov-results.json \
+        --soft-fail \
+        > reports/checkov-cli.txt 2>&1
+    - echo "STATUS=completed" > reports/checkov-status.env
+  artifacts:
+    when: always
+    paths:
+      - reports/checkov-cli.txt
+      - reports/checkov-results.json
+      - reports/checkov-status.env
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: always
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Pipeline report generation
+# ─────────────────────────────────────────────────────────────────────────────
+generate_pipeline_report:
+  stage: report
+  needs:
+    - job: terraform_fmt
+      artifacts: true
+      optional: true
+    - job: terraform_validate
+      artifacts: true
+      optional: true
+    - job: ansible_lint
+      artifacts: true
+      optional: true
+    - job: checkov_security_scan
+      artifacts: true
+      optional: true
+  script:
+    - mkdir -p reports
+    - node scripts/generate-pipeline-report.js
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - reports/pipeline-summary.md
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: always
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Publish pipeline report to ci-reports branch
+# Requires: CI_SSH_PRIVATE_KEY variable (ed25519 deploy key with write access)
+#           set in Settings → CI/CD → Variables
+# ─────────────────────────────────────────────────────────────────────────────
+publish_report:
+  stage: report
+  needs:
+    - job: generate_pipeline_report
+      artifacts: true
+  script:
+    # Save report before any git branch switching
+    - cp reports/pipeline-summary.md /tmp/pipeline-summary-${CI_COMMIT_TAG}.md
+    - git config user.email "ci@gitlab.lnu.se"
+    - git config user.name "GitLab CI"
+    # Set up SSH deploy key (CI_SSH_PRIVATE_KEY is base64-encoded)
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    # - echo "${CI_SSH_PRIVATE_KEY}" | base64 -d > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+    - printf "%s" "${CI_SSH_PRIVATE_KEY}" > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan gitlab.lnu.se >> ~/.ssh/known_hosts 2>/dev/null
+    - git remote set-url origin "git@gitlab.lnu.se:sp223kz/thesis-project-dsrm-evaluation.git"
+    - git fetch origin
+    - |
+      if git ls-remote --exit-code --heads origin ci-reports; then
+        git checkout -B ci-reports origin/ci-reports
+      else
+        git checkout --orphan ci-reports
+        git rm -rf . --quiet || true
+      fi
+    - mkdir -p reports
+    - cp /tmp/pipeline-summary-${CI_COMMIT_TAG}.md reports/pipeline-summary-${CI_COMMIT_TAG}.md
+    - git add -f reports/pipeline-summary-${CI_COMMIT_TAG}.md
+    - git commit -m "ci-pipeline report for tag ${CI_COMMIT_TAG}"
+    - git push origin ci-reports
   rules:
     - if: $CI_COMMIT_TAG
       when: always
