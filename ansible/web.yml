@@ -1,0 +1,59 @@
+---
+- name: Configure web servers
+  hosts: web
+  become: true
+  tasks:
+    - name: Install nginx and NFS client packages
+      apt:
+        name:
+          - nginx
+          - nfs-common
+        state: present
+        update_cache: true
+
+    - name: Ensure mount point exists
+      file:
+        path: '{{ web_mount_path }}'
+        state: directory
+
+    - name: Mount shared NFS directory at nginx web root
+      mount:
+        path: '{{ web_mount_path }}'
+        src: '{{ nfs_server_ip }}:{{ nfs_export_path }}'
+        fstype: nfs
+        opts: defaults
+        state: mounted
+
+    - name: Remove default nginx site
+      file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Restart nginx
+
+    - name: Configure nginx to serve from NFS mount
+      copy:
+        dest: /etc/nginx/sites-enabled/web
+        mode: '0644'
+        content: |
+          server {
+              listen 80;
+              root {{ web_mount_path }};
+              index index.html;
+              add_header X-Served-By $hostname always;
+              location / {
+                  try_files $uri $uri/ =404;
+              }
+          }
+      notify: Restart nginx
+
+    - name: Ensure nginx service is enabled and started
+      service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Restart nginx
+      service:
+        name: nginx
+        state: restarted

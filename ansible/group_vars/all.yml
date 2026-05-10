@@ -1,0 +1,6 @@
+---
+# group_vars lets us keep shared configuration in one place.
+# This improves maintainability and avoids repeating values in multiple playbooks.
+
+nfs_export_path: '/srv/nfs/shared'
+web_mount_path: '/srv/web'
