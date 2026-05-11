@@ -1,0 +1,5 @@
+/openstack-webserver/terraform.tfvars
+*.tfstate*
+*.tfstate.backup
+inventory.ini
+generated-index.html
