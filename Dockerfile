@@ -9,7 +9,16 @@ ENV DEBIAN_FRONTEND=noninteractive
 # And git, which is often needed for ansible to fetch roles and collections from git repositories.
 # And openssh-client, which is often needed for ansible to connect to remote hosts via SSH? 
 RUN apt-get update -qq && apt-get install -y --no-install-recommends \
-    curl unzip gnupg software-properties-common python3 python3-pip \
+    ca-certificates \
+    curl \
+    unzip \
+    gnupg \
+    software-properties-common \
+    python3 \
+    python3-pip \
+    nodejs \
+    git \
+    openssh-client \
     && rm -rf /var/lib/apt/lists/*
 
 # Terraform
