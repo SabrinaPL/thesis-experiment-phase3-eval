@@ -1,0 +1,39 @@
+- name: Update apt cache
+  apt:
+    update_cache: yes
+  become: yes
+
+- name: Install nginx
+  apt:
+    name: nginx
+    state: present
+  become: yes
+
+- name: Start nginx
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: yes
+  become: yes
+
+- name: Deploy dynamic index.html using Jinja2 template
+  template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+  vars:
+    server_name: "{{ inventory_hostname }}"
+    server_ip: "{{ ansible_default_ipv4.address }}"
+  become: yes
+
+- name: Remove default nginx site to avoid default_server conflict
+  file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  become: yes
+
+- name: Send updated ports configuration from template
+  template:
+    src: nginx-webserver.conf.j2
+    dest: /etc/nginx/conf.d/webserver.conf
+  become: yes
+  notify: Reload nginx
