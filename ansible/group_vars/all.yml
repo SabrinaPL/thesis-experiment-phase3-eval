@@ -1,0 +1,4 @@
+---
+nginx_pkg: nginx
+web_port: 80
+lb_port: 8082
